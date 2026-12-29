@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QR Attendance Scanner</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 16px;
+        background: #f4f6f9;
+        color: #222;
+        text-align: center;
+      }
+      .card {
+        max-width: 420px;
+        margin: 0 auto;
+        background: #fff;
+        padding: 18px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      }
+      h2 { margin: 0 0 12px; font-size: 20px; }
+      #reader { width: 100%; border-radius: 8px; overflow: hidden; }
+      #status {
+        margin-top: 14px;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 15px;
+        background: #e9ecef;
+        color: #333;
+      }
+      .success { background: #d4edda !important; color: #155724 !important; }
+      .duplicate { background: #fff3cd !important; color: #856404 !important; }
+      .error { background: #f8d7da !important; color: #721c24 !important; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>QR Attendance Scanner</h2>
+      <div id="reader"></div>
+      <div id="status">Starting camera...</div>
+    </div>
+
+    <script>
+      const SCRIPT_URL = "YOUR_WEB_APP_URL_HERE";
+      let isProcessing = false;
+      const statusBox = document.getElementById("status");
+
+      function setStatus(text, type) {
+        statusBox.textContent = text;
+        statusBox.className = type || "";
+      }
+
+      async function onScanSuccess(decodedText) {
+        if (isProcessing) return;
+        isProcessing = true;
+        setStatus("Checking QR code...", "");
+
+        try {
+          const response = await fetch(SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight
+            body: JSON.stringify({ encryptedText: decodedText })
+          });
+
+          const res = await response.json();
+
+          if (res.status === "success") {
+            setStatus(`✅ ${res.message} (${res.time})`, "success");
+          } else if (res.status === "duplicate") {
+            setStatus(`⚠️ ${res.message}`, "duplicate");
+          } else {
+            setStatus(`❌ ${res.message}`, "error");
+          }
+        } catch (err) {
+          setStatus(`❌ Connection error: ${err.message}`, "error");
+        }
+
+        setTimeout(() => { isProcessing = false; }, 2200);
+      }
+
+      const html5QrCode = new Html5Qrcode("reader");
+      html5QrCode
+        .start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          onScanSuccess
+        )
+        .then(() => setStatus("Ready to scan...", ""))
+        .catch((err) => setStatus("Camera error: " + err, "error"));
+    </script>
+  </body>
+</html>
