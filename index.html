@@ -45,15 +45,31 @@
       <div id="status">Starting camera...</div>
     </div>
 
+    <div class="card">
+      <h2>QR Attendance Scanner</h2>
+      <button id="startBtn" onclick="startScanner()" style="width:100%;padding:12px 20px;font-size:16px;font-weight:bold;border-radius:8px;border:none;background:#1565c0;color:#fff;margin-bottom:12px;cursor:pointer;">
+        Start Camera
+      </button>
+      <div id="reader"></div>
+      <div id="status">Tap "Start Camera" to begin.</div>
+    </div>
+
     <script>
-      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxyqvevyyvbCVon8_PA_IrldHOw3f8lrloEBenrlBSlQX5fdcr3AoYETDlVPWPISUXb/exec";
+      const SCRIPT_URL = "YOUR_WEB_APP_URL_HERE"; // <-- Keep your /exec URL here
       let isProcessing = false;
+      let html5QrCode = null;
       const statusBox = document.getElementById("status");
+      const startBtn = document.getElementById("startBtn");
 
       function setStatus(text, type) {
         statusBox.textContent = text;
         statusBox.className = type || "";
       }
+
+      // Catch any unexpected JS errors and show them on screen
+      window.addEventListener("error", (e) => {
+        setStatus("JS Error: " + e.message, "error");
+      });
 
       async function onScanSuccess(decodedText) {
         if (isProcessing) return;
@@ -64,16 +80,16 @@
           const response = await fetch(SCRIPT_URL, {
             method: "POST",
             redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({ encryptedText: decodedText })
           });
 
-          const res = await response.text();
+          const text = await response.text();
           let res;
           try {
             res = JSON.parse(text);
           } catch {
-            throw new Error("Server did not return JSON: " + text.slice(0, 120));
+            throw new Error("Non-JSON response: " + text.slice(0, 120));
           }
 
           if (res.status === "success") {
@@ -90,15 +106,25 @@
         setTimeout(() => { isProcessing = false; }, 2200);
       }
 
-      const html5QrCode = new Html5Qrcode("reader");
-      html5QrCode
-        .start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 250, height: 250 } },
-          onScanSuccess
-        )
-        .then(() => setStatus("Ready to scan...", ""))
-        .catch((err) => setStatus("Camera error: " + err, "error"));
+      async function startScanner() {
+        startBtn.style.display = "none";
+        setStatus("Requesting camera permission...", "");
+
+        try {
+          if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("reader");
+          }
+          await html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            onScanSuccess
+          );
+          setStatus("Ready to scan...", "");
+        } catch (err) {
+          setStatus("Camera error: " + err, "error");
+          startBtn.style.display = "block";
+        }
+      }
     </script>
   </body>
 </html>
