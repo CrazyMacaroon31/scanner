@@ -23,6 +23,18 @@
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
       }
       h2 { margin: 0 0 12px; font-size: 20px; }
+      #startBtn {
+        width: 100%;
+        padding: 12px 20px;
+        font-size: 16px;
+        font-weight: bold;
+        border-radius: 8px;
+        border: none;
+        background: #1565c0;
+        color: #fff;
+        margin-bottom: 12px;
+        cursor: pointer;
+      }
       #reader { width: 100%; border-radius: 8px; overflow: hidden; }
       #status {
         margin-top: 14px;
@@ -41,21 +53,14 @@
   <body>
     <div class="card">
       <h2>QR Attendance Scanner</h2>
-      <div id="reader"></div>
-      <div id="status">Starting camera...</div>
-    </div>
-
-    <div class="card">
-      <h2>QR Attendance Scanner</h2>
-      <button id="startBtn" onclick="startScanner()" style="width:100%;padding:12px 20px;font-size:16px;font-weight:bold;border-radius:8px;border:none;background:#1565c0;color:#fff;margin-bottom:12px;cursor:pointer;">
-        Start Camera
-      </button>
+      <button id="startBtn" onclick="startScanner()">Start Camera</button>
       <div id="reader"></div>
       <div id="status">Tap "Start Camera" to begin.</div>
     </div>
 
     <script>
-      const SCRIPT_URL = "YOUR_WEB_APP_URL_HERE"; // <-- Keep your /exec URL here
+      // MUST start with https://script.google.com/macros/s/ and end with /exec
+      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxyqvevyyvbCVon8_PA_IrldHOw3f8lrloEBenrlBSlQX5fdcr3AoYETDlVPWPISUXb/exec";
       let isProcessing = false;
       let html5QrCode = null;
       const statusBox = document.getElementById("status");
@@ -65,11 +70,6 @@
         statusBox.textContent = text;
         statusBox.className = type || "";
       }
-
-      // Catch any unexpected JS errors and show them on screen
-      window.addEventListener("error", (e) => {
-        setStatus("JS Error: " + e.message, "error");
-      });
 
       async function onScanSuccess(decodedText) {
         if (isProcessing) return;
