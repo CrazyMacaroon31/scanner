@@ -63,11 +63,18 @@
         try {
           const response = await fetch(SCRIPT_URL, {
             method: "POST",
+            redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight
             body: JSON.stringify({ encryptedText: decodedText })
           });
 
-          const res = await response.json();
+          const res = await response.text();
+          let res;
+          try {
+            res = JSON.parse(text);
+          } catch {
+            throw new Error("Server did not return JSON: " + text.slice(0, 120));
+          }
 
           if (res.status === "success") {
             setStatus(`✅ ${res.message} (${res.time})`, "success");
