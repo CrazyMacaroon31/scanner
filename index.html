@@ -77,12 +77,8 @@
         setStatus("Checking QR code...", "");
 
         try {
-          const response = await fetch(SCRIPT_URL, {
-            method: "POST",
-            redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ encryptedText: decodedText })
-          });
+          const url = `${SCRIPT_URL}?qr=${encodeURIComponent(decodedText)}`;
+          const response = await fetch(url, { method: "GET", redirect: "follow" });
 
           const text = await response.text();
           let res;
@@ -103,7 +99,9 @@
           setStatus(`❌ Connection error: ${err.message}`, "error");
         }
 
-        setTimeout(() => { isProcessing = false; }, 2200);
+        setTimeout(() => {
+          isProcessing = false;
+        }, 2200);
       }
 
       async function startScanner() {
